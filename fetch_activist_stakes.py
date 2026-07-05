@@ -18,7 +18,7 @@ if key:
     result = client.activist_stakes(limit=25)
 else:
     print("No EDGAR_EVENTS_KEY set — using the keyless demo feed.\n")
-    result = client.try_activist_stakes()
+    result = client.demo("activist-stakes")
 
 events = result.get("events", [])
 print(f"{len(events)} activist stake(s):\n")
