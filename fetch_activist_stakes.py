@@ -1,14 +1,29 @@
-"""Fetch recent 13D activist stakes and print them.
+"""Fetch recent SC 13D activist stakes and print them.
+
+With a key, pull the full feed; without one, fall back to the keyless demo.
 
     pip install edgar-events
-    EDGAR_EVENTS_KEY=ee_... python fetch_activist_stakes.py
+    EDGAR_EVENTS_KEY=esk_... python fetch_activist_stakes.py   # full feed
+    python fetch_activist_stakes.py                            # keyless demo
+
+Get a key at https://edgarevents.com.
 """
 import os
 from edgar_events import EdgarEvents
 
-client = EdgarEvents(api_key=os.environ["EDGAR_EVENTS_KEY"])
+key = os.environ.get("EDGAR_EVENTS_KEY")
+client = EdgarEvents(api_key=key)
 
-result = client.recent_activist_stakes(hours=72, limit=25)
-items = result.get("results", []) if isinstance(result, dict) else result
-for stake in items:
-    print(stake)
+if key:
+    result = client.activist_stakes(limit=25)
+else:
+    print("No EDGAR_EVENTS_KEY set — using the keyless demo feed.\n")
+    result = client.try_activist_stakes()
+
+events = result.get("events", [])
+print(f"{len(events)} activist stake(s):\n")
+for e in events:
+    target = e.get("target", {})
+    holders = ", ".join(h.get("name", "?") for h in e.get("holders", [])) or "?"
+    print(f"{e.get('filed_date','?')}  {target.get('ticker') or target.get('name','?'):<8} "
+          f"{e.get('percent_of_class','?')}% of class  <- {holders}  ({e.get('form','?')})")
